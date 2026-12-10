@@ -22,7 +22,7 @@ KFC Taiwan OPS 專案管理系統（2027 Pilot）。
 
 1. GitHub `Settings → Pages`，在 **Build and deployment** 選擇 **Deploy from a branch**，Branch 選 `main`，Folder 選 `/(root)`，點 Save。
 2. 預計網址：`https://linyu79813-hue.github.io/central-marination-pilot/`。請以 GitHub Pages 頁面實際顯示之網址為準。
-3. Supabase → Authentication → Users → Add user，建立並確認 `lin.yu79813@gmail.com` 管理員帳號（**目前尚未建立**）。請依Supabase介面選擇傳送邀請或建立密碼，勿在聊天中提供密碼。
+3. Supabase → Authentication → Users → Add user，確認 `admin@kfctaiwan.com` 管理員帳號（沿用現有管理員帳號）。請依Supabase介面選擇傳送邀請或建立密碼，勿在聊天中提供密碼。
 4. 以該帳號登入網站。Email OTP如需數字驗證碼，應在 Supabase Auth Email Template 中確認 `{{ .Token }}` 設定；否則使用密碼登入。
 5. 第一次登入後，可上傳既有 RC Excel。**請勿上傳原始內部營運資料到公開GitHub。**
 
