@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="zh-Hant"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="theme-color" content="#12263a">
+<title>中央醃製 Pilot｜營運成效管理</title>
+<link rel="stylesheet" href="./styles.css">
+</head><body>
+<div id="authScreen" class="auth-shell"><div class="auth-card">
+<div class="brand-badge">KFC OPS · PILOT</div><h1>中央醃製專案管理</h1><p class="muted">40家測試餐廳｜北一、北二、中一｜2027 Pilot</p>
+<form id="loginForm"><label>管理員 Email<input id="loginEmail" type="email" autocomplete="email" required placeholder="已核准的電子郵件"></label>
+<label>密碼<input id="loginPassword" type="password" autocomplete="current-password" required placeholder="Supabase Auth 密碼"></label>
+<button class="primary" type="submit">登入管理平台</button></form>
+<details class="otp"><summary>改用 Email 驗證碼登入</summary><p class="muted small">須先在 Supabase Email 範本中啟用數字驗證碼。</p>
+<label>Email<input id="otpEmail" type="email" placeholder="已核准的電子郵件"></label><div class="inline"><button id="sendOtp" type="button" class="secondary">寄送驗證碼</button><input id="otpCode" inputmode="numeric" autocomplete="one-time-code" placeholder="輸入驗證碼"><button id="verifyOtp" type="button" class="secondary">驗證</button></div></details>
+<p id="loginMessage" class="notice" role="status"></p><p class="muted small">只有經授權帳號能讀取或寫入資料；公開的 GitHub 網站不公開任何營運資料。</p></div></div>
+<div id="appScreen" class="app hidden">
+<aside class="sidebar"><div class="logo"><div class="logo-mark">CM</div><div><strong>中央醃製</strong><span>PILOT CONTROL</span></div></div>
+<nav id="nav">
+<button data-tab="overview" class="nav-item active">▦　成效總覽</button>
+<button data-tab="feedback" class="nav-item">☷　回饋進度追蹤</button>
+<button data-tab="analytics" class="nav-item">▥　人力與GES分析</button>
+<button data-tab="issues" class="nav-item">⚑　異常改善追蹤</button>
+<button data-tab="import" class="nav-item">↥　資料匯入中心</button>
+<button data-tab="settings" class="nav-item">⚙　系統說明</button></nav><div class="aside-bottom">北一 · 北二 · 中一<br><span>40 Stores / 2027 Pilot</span></div></aside>
+<div class="workspace"><header class="topbar"><div class="breadcrumb">OPS / Central Marination / <span id="pageName">成效總覽</span></div><div class="top-actions"><span id="userEmail" class="muted small"></span><button class="secondary tiny" id="refreshButton">重新整理</button><button class="secondary tiny" id="logoutButton">登出</button></div></header>
+<main class="main">
+<div class="page-heading"><div><div class="eyebrow">OPERATIONS PERFORMANCE</div><h1 id="heading">中央醃製 Pilot｜成效總覽</h1><p id="subheading">以40家餐廳為單位，整合每週回饋與系統指標。</p></div><div class="filters">
+<label class="filter-label">週起日<input type="date" id="weekFilter" value="2026-11-30"></label>
+<label class="filter-label">管理區域<select id="rcFilter"><option value="all">全部區域</option><option value="北一">北一</option><option value="北二">北二</option><option value="中一">中一</option></select></label>
+</div></div>
+<div id="notice" class="banner hidden" role="status"></div>
+<section id="overview" class="tab-panel">
+<div class="kpi-grid">
+<div class="kpi"><span>測試餐廳</span><b id="kpiStores">—</b><small>既有29／新增11</small></div>
+<div class="kpi"><span>完整回饋</span><b id="kpiComplete">—</b><small>工時與GES均有回覆</small></div>
+<div class="kpi"><span>未回饋</span><b id="kpiMissing">—</b><small>兩類回饋皆未填</small></div>
+<div class="kpi"><span>系統資料已匯入</span><b id="kpiOps">—</b><small>需具備餐廳店號</small></div>
+</div>
+<div class="columns"><div class="panel"><div class="panel-head"><h2>各區回饋完成率</h2><span class="muted small">RC / 週別</span></div><div id="rcBars"></div></div>
+<div class="panel"><div class="panel-head"><h2>兩類資料完成情況</h2></div><div id="sourceBars"></div><p class="help">回饋資料與系統數據分開計算；匯入SPMH不會視為餐廳已回饋。</p></div></div>
+<div class="panel"><div class="panel-head"><h2>本週管理重點</h2></div><div id="summaryText" class="summary"></div></div>
+</section>
+<section id="feedback" class="tab-panel hidden">
+<div class="kpi-grid compact"><div class="kpi"><span>應回饋</span><b id="fbTotal">—</b></div><div class="kpi"><span>已完成</span><b id="fbDone">—</b></div><div class="kpi"><span>部分回饋</span><b id="fbPartial">—</b></div><div class="kpi"><span>未回饋</span><b id="fbMissing">—</b></div></div>
+<div class="panel"><div class="panel-head wrap"><div><h2>餐廳回饋明細</h2><p class="muted small">每週二回傳；Excel預填空白列不視為已回饋。</p></div><div class="table-actions"><input id="storeSearch" placeholder="搜尋餐廳／店號"><select id="statusFilter"><option value="all">全部狀態</option><option value="missing">未回饋</option><option value="partial">部分回饋</option><option value="done">已完成</option></select><button id="copyPending" class="secondary">複製待追蹤清單</button><button id="exportCsv" class="secondary">匯出CSV</button></div></div>
+<div class="table-scroller"><table><thead><tr><th>RC</th><th>負責人</th><th>店號／餐廳</th><th>測試組別</th><th>醃製工時</th><th>GES回饋</th><th>系統資料</th><th>狀態</th></tr></thead><tbody id="feedbackRows"></tbody></table></div><p class="small muted" id="feedbackCount"></p></div></section>
+<section id="analytics" class="tab-panel hidden">
+<div class="panel"><div class="panel-head"><h2>本週人力效率 × 顧客好吃度</h2><span class="muted small">僅計入有回傳資料的餐廳</span></div><div id="analyticsCards" class="analytics-grid"></div><div class="table-scroller"><table><thead><tr><th>餐廳</th><th>醃製工時</th><th>SPMH</th><th>實際工時</th><th>GES有效份數</th><th>好吃度</th></tr></thead><tbody id="analyticsRows"></tbody></table></div></div>
+</section>
+<section id="issues" class="tab-panel hidden"><div class="panel"><div class="panel-head"><h2>餐廳異常與改善紀錄</h2><span class="muted small">依週別及RC篩選</span></div><div id="issueList" class="issue-list"></div></div></section>
+<section id="import" class="tab-panel hidden">
+<div class="columns"><div class="panel upload-panel"><div class="file-icon">▤</div><h2>RC 每週回饋 Excel</h2><p>Ron、Yvonne、Michelle 的回饋公版，支援一次選取多份；自動讀取工時、GES、異常及改善欄位。</p><label class="upload-zone">選擇 Excel 檔案<input type="file" id="feedbackFiles" accept=".xlsx" multiple></label><button class="primary" id="importFeedback">檢查並上傳 RC 回饋</button></div>
+<div class="panel upload-panel"><div class="file-icon blue">▥</div><h2>OP 營運系統 Excel</h2><p>支援店號／餐廳層級的Sales、SPMH、工時。只有RC彙總而沒有店號的報表會提示格式錯誤，不會錯誤分配到40店。</p><label class="upload-zone">選擇系統 Excel<input type="file" id="opsFiles" accept=".xlsx" multiple></label><button class="primary" id="importOps">檢查並上傳系統資料</button></div></div>
+<div class="panel"><div class="panel-head"><h2>匯入結果</h2></div><div id="importResult" class="muted">尚未匯入資料。空白範本不會產生回饋紀錄；數值0視為有效填答。</div></div>
+</section>
+<section id="settings" class="tab-panel hidden"><div class="panel"><h2>專案設定</h2><div class="settings-grid"><div><strong>測試期間</strong><p>2027/01/12啟動，12週Pilot；前期資料自2026/11/30起收集。</p></div><div><strong>範圍</strong><p>北一10店、北二9店、中一21店（含新竹11店）；共40店。</p></div><div><strong>回傳方式</strong><p>各RC回傳Excel、OP上傳系統資料；不要求RC登入網站。</p></div><div><strong>資料安全</strong><p>登入後才可取得資料；資料儲存在Supabase專屬Schema，公開GitHub僅放前端程式。</p></div></div><p class="muted small">若登入無法讀取資料，請由管理員檢查Supabase Auth帳號與白名單。資料來源與計算應以餐廳店號及週起日對應。</p></div></section>
+</main><footer class="footer">KFC Taiwan OPS · Central Marination Pilot · Internal management tool</footer></div></div>
+<script src="https://cdn.jsdelivr.net/npm/exceljs@4.4.0/dist/exceljs.min.js"></script><script src="./app.js"></script>
+</body></html>
