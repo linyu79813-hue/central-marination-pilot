@@ -161,6 +161,66 @@ function exportTrend(){
  for(const w of tr.weeks)for(const m of TREND_METRICS)for(const g of tr.groups){const p=w.values[g.id][m.id],d=delta(p.v,tr.baselines[g.id][m.id],m);data.push([w.week,m.label,m.percent?"%":m.unit,g.label,p.v===null?null:Number(p.v.toFixed(m.digits)),d===null?null:Number(d.toFixed(1)),p.c,p.t])}
  const book=XLSX.utils.book_new(),sheet=XLSX.utils.aoa_to_sheet(data);sheet["!cols"]=[{wch:15},{wch:25},{wch:22},{wch:17},{wch:15},{wch:20},{wch:14},{wch:14}];XLSX.utils.book_append_sheet(book,sheet,"每週趨勢");XLSX.writeFile(book,"中央醃製_每週趨勢_"+el("weekFilter").value+".xlsx");
 }
+
+function parseGesMarket(w,file,week){
+ if(!week||week<TREND_START||new Date(week+"T00:00:00Z").getUTCDay()!==1)throw Error("請選擇報表實際涵蓋的週起日（週一，2026/11/30起）");
+ let found=0,seen=new Set(),count=0,weighted=0;
+ const clean=v=>String(v??"").replace(/[\s　]/g,"").trim(),errors=[];
+ w.eachSheet(sheet=>{
+ const rows=sheetRows(sheet);if(!rows.length)return;
+ const header=rows.findIndex(row=>{const h=row.map(clean);return h.includes("餐廳")&&h.includes("計數")&&h.includes("餐點好吃度OSAT")});
+ if(header<0)return;
+ found++;
+ const h=rows[header].map(clean),ci=h.indexOf("餐廳"),ni=h.indexOf("計數"),ti=h.indexOf("餐點好吃度OSAT");
+ for(const row of rows.slice(header+1)){
+ const name=clean(row[ci]);if(!name)continue;
+ if(/^(total|grandtotal|總計|合計|全市場)$/i.test(name))continue;
+ if(seen.has(name)){errors.push(name+" 重複出現");continue}seen.add(name);
+ const rawCount=row[ni],rawTaste=row[ti],c=filled(rawCount)?n(rawCount):null;
+ if(c===null||!Number.isInteger(c)||c<0){errors.push(name+" 計數無效");continue}
+ if(c===0)continue;
+ const raw=String(rawTaste??"").trim(),t=n(rawTaste);
+ const ratio=t===null?null:raw.endsWith("%")?t/100:t>1?t/100:t;
+ if(ratio===null||ratio<0||ratio>1){errors.push(name+" 好吃度無效");continue}
+ count+=c;weighted+=c*ratio;
+ }
+ });
+ if(!found)throw Error(file.name+"：找不到「餐廳、計數、餐點好吃度OSAT」欄位");
+ if(errors.length)throw Error("報表含無效資料："+errors.slice(0,5).join("、")+(errors.length>5?" 等 "+errors.length+" 筆":""));
+ if(!count||!seen.size)throw Error("報表沒有有效問卷");
+ return {stores:seen.size,item:{week_start:week,ges_count:count,ges_taste:weighted/count}};
+}
+function gesMarketPeriod(){
+ const week=el("gesMarketWeek").value;
+ const ok=!!week&&week>=TREND_START&&new Date(week+"T00:00:00Z").getUTCDay()===1;
+ el("gesMarketPeriod").textContent=ok?week+" ～ "+shiftWeek(week,6):week?"請選擇週一":"請先選擇報表對應週別";
+ return ok?week:null;
+}
+let gesPreviewVersion=0;
+async function previewGesMarket(){
+ const version=++gesPreviewVersion,preview=el("gesMarketPreview"),file=el("gesMarketFile").files[0],week=gesMarketPeriod();
+ preview.classList.remove("ges-preview-ok","ges-preview-error");preview.textContent="";
+ if(!file||!week)return;
+ try{const p=parseGesMarket(await workbook(file),file,week);if(version!==gesPreviewVersion)return;preview.classList.add("ges-preview-ok");
+ preview.textContent="預覽｜"+p.stores+" 家餐廳・"+fmt(p.item.ges_count)+" 份問卷・加權好吃度 "+fmt(p.item.ges_taste*100,2)+"%（依原報表百分比估算）"}
+ catch(e){if(version!==gesPreviewVersion)return;preview.classList.add("ges-preview-error");preview.textContent=e.message}
+}
+async function importGesMarket(){
+ if(S.busy)return;
+ const week=gesMarketPeriod(),file=el("gesMarketFile").files[0];if(!week){message("請先選擇 GES 報表實際涵蓋的週起日（週一）",true);return}if(!file){message("請選擇 GES 原始 Excel",true);return}
+ S.busy=true;const btn=el("importGesMarket");btn.disabled=true;btn.textContent="正在檢查…";try{
+ const p=parseGesMarket(await workbook(file),file,week);
+ const currentMarket=S.history?.market?.find(m=>m.week_start===week),expected=currentMarket?.store_count;
+ const coverage=positive(expected)&&p.stores!==Number(expected)?"\n注意：GES餐廳數 "+p.stores+" 與該週 OP 市場餐廳數 "+expected+" 不同，請確認是否使用完整全市場報表。":"";
+ if(!window.confirm("確認這份報表是 "+week+" ～ "+shiftWeek(week,6)+" 的完整全市場 GES？\n\n"+p.stores+" 家餐廳、"+fmt(p.item.ges_count)+" 份問卷、加權好吃度 "+fmt(p.item.ges_taste*100,2)+"%"+coverage))return;
+ btn.textContent="正在匯入…";
+ const total=Number(await api("/rest/v1/rpc/cm_upsert_market",{p_items:[p.item],p_filename:file.name}))||0;
+ if(!total)throw Error("未成功寫入 GES 資料");
+ el("importResult").textContent=week+"｜全市場 GES 匯入成功\n"+p.stores+" 家餐廳｜"+fmt(p.item.ges_count)+" 份問卷｜加權好吃度 "+fmt(p.item.ges_taste*100,2)+"%（依報表數字）";el("importResult").style.whiteSpace="pre-wrap";await load({latest:true});message("全市場 GES 匯入完成："+week+"｜"+fmt(p.item.ges_taste*100,2)+"%")
+ }catch(e){el("importResult").textContent="GES 匯入失敗："+e.message;message("GES 匯入失敗："+e.message,true)}
+ finally{S.busy=false;btn.disabled=false;btn.textContent="確認並匯入 GES"}
+}
+
 const MARKET_HEADERS=["週起日","全市場餐廳數","實際Sales合計","實際工時合計","系統推薦工時合計","GES有效份數","GES好吃度(%)"];
 function marketTemplate(){
  if(!window.XLSX){message("Excel 元件尚未載入",true);return}
@@ -189,6 +249,7 @@ async function importMarket(){
 }
 
 el("weekFilter").value=completedWeek();
+el("gesMarketWeek").addEventListener("change",previewGesMarket);el("gesMarketFile").addEventListener("change",previewGesMarket);el("importGesMarket").addEventListener("click",importGesMarket);
 el("latestWeek").addEventListener("click",()=>load({latest:true}));el("openTrends").addEventListener("click",()=>showTab("trends"));el("trendMode").addEventListener("change",renderTrends);el("exportTrend").addEventListener("click",exportTrend);el("marketTemplate").addEventListener("click",marketTemplate);el("importMarket").addEventListener("click",importMarket);
 el("loginForm").addEventListener("submit",login);el("sendOtp").addEventListener("click",otp);el("verifyOtp").addEventListener("click",verify);el("logoutButton").addEventListener("click",logout);el("refreshButton").addEventListener("click",()=>load());el("weekFilter").addEventListener("change",()=>{let w=el("weekFilter").value;if(!w){el("weekFilter").value=S.history?latestWeekDate(S.history):completedWeek()}else{const day=(new Date(w+"T00:00:00Z").getUTCDay()+6)%7;el("weekFilter").value=shiftWeek(w,-day)}load({history:false})});el("rcFilter").addEventListener("change",render);el("storeSearch").addEventListener("input",renderFeedback);el("statusFilter").addEventListener("change",renderFeedback);el("cohortFilter").addEventListener("change",renderAnalytics);el("copyPending").addEventListener("click",copyPending);el("exportCsv").addEventListener("click",exportCSV);el("importFeedback").addEventListener("click",()=>importFiles("feedback"));el("importOps").addEventListener("click",()=>importFiles("ops"));document.querySelectorAll(".nav-item").forEach(b=>b.addEventListener("click",()=>showTab(b.dataset.tab)));showTab("overview");
 try{let c=JSON.parse(sessionStorage.getItem("cm_session")||"null");if(c&&c.token){S.token=c.token;S.refresh=c.refresh;S.email=c.email;enter()}}catch(e){}
