@@ -9,12 +9,15 @@ KFC Taiwan OPS 專案管理系統（2027 Pilot）。
 - RC Excel：工時及GES分別判斷是否實際填答；空白範本列不視為已回饋，數值0為有效。
 - OP Excel：餐廳店號＋週起日合併系統數據，拒絕只有RC彙總的報表。
 - 簡要GES與SPMH統計、異常與改善追蹤。
+- 每週趨勢：全市場、Pilot Total、既有2→6、新增0→6；實際值、前期變化、RC篩選及Excel匯出。不設目標或對照餐廳。
+- 週起日預設有資料的最新完整週；可手動選擇其他週。
+- 全市場：完整餐廳明細OP報表可勾選同步彙總；另提供全市場每週彙總Excel範本及匯入（含GES）。缺少市場資料不以Pilot替代。
 - Supabase Auth登入，僅授權Email可讀寫；不在GitHub存放商業資料或伺服端密鑰。
 
 ## 資料庫
 
 - Supabase project: `gypknjyelbibnigwlnun` (yu1 / DE-Manpower)
-- Schema: `central_marination`（stores、weekly_feedback、weekly_ops、import_log）
+- Schema: `central_marination`（stores、weekly_feedback、weekly_ops、weekly_market、import_log）
 - 透過獨立的 public RPC 存取（security invoker + RLS），拒絕匿名讀取或寫入。
 - **正式資料沒有存放在Repository內。**
 
@@ -37,7 +40,7 @@ KFC Taiwan OPS 專案管理系統（2027 Pilot）。
 
 ## 技術
 
-HTML / CSS / Vanilla JS；ExcelJS 4.4.0 (browser CDN)；Supabase REST / Auth / RPC。
+HTML / CSS / Vanilla JS；SheetJS XLSX 0.18.5 (browser CDN)；Supabase REST / Auth / RPC。
 
 ## 安全與限制
 
